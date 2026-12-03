@@ -64,6 +64,16 @@ class Buch(context: Context) {
         sichern()
     }
 
+    /** Kopie von Tankungen und Garantien für den Abgleich. */
+    fun stand(): JSONObject = JSONObject(alle.toString())
+
+    fun uebernehmen(fern: JSONObject): Int {
+        val neu = Abgleich.neuer(fern, alle)
+        neu.forEach { alle.put(it, fern.getJSONObject(it)) }
+        if (neu.isNotEmpty()) sichern()
+        return neu.size
+    }
+
     private fun sichern() {
         val neu = File(datei.path + ".neu")
         neu.writeText(alle.toString())

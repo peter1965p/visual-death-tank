@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.mlkit.vision.common.InputImage
@@ -94,7 +95,25 @@ private fun App(buch: Buch) {
         if (Update.automatisch(activity)) neu = withContext(Dispatchers.IO) { runCatching { Update.suchen(Update.version(activity)) }.getOrNull() }
     }
     var einstellungen by remember { mutableStateOf(false) }
-    if (einstellungen) Einstellungen(zu = { einstellungen = false }, gefunden = { neu = it })
+    var abgleichStand by remember { mutableStateOf("") }
+    fun abgleichen() {
+        val z = Tresor.holen(activity) ?: return
+        val kopie = buch.stand()
+        abgleichStand = "Abgleich läuft …"
+        thread {
+            val erg = runCatching { Abgleich.fern(kopie, z) }
+            activity.runOnUiThread {
+                erg.onSuccess {
+                    val n = buch.uebernehmen(it)
+                    liste = buch.tankungen()
+                    abgleichStand = "Abgeglichen · $n neu vom Server"
+                }.onFailure { abgleichStand = "Nicht abgeglichen: ${it.message?.lineSequence()?.first()}" }
+            }
+        }
+    }
+    // Beim Start still versuchen; unterwegs schlägt das einfach fehl und alles bleibt auf dem Handy
+    LaunchedEffect(Unit) { abgleichen() }
+    if (einstellungen) Einstellungen(zu = { einstellungen = false }, gefunden = { neu = it }, abgleichStand, ::abgleichen)
     fun leer(hinweis: String = "") = Entwurf("", LocalDate.now().format(TAG), "", "", "", "", "", "Super E5", hinweis)
 
     fun erkennen(bild: Uri) {
@@ -259,15 +278,21 @@ private fun Formular(e: Entwurf, aendern: (Entwurf) -> Unit, abbrechen: () -> Un
 }
 
 @Composable
-private fun Einstellungen(zu: () -> Unit, gefunden: (Neu?) -> Unit) {
+private fun Einstellungen(zu: () -> Unit, gefunden: (Neu?) -> Unit, abgleichStand: String, abgleichen: () -> Unit) {
     val activity = LocalContext.current as Activity
     var auto by remember { mutableStateOf(Update.automatisch(activity)) }
     var stand by remember { mutableStateOf("") }
+    val alt = remember { Tresor.holen(activity) }
+    var host by remember { mutableStateOf(alt?.host ?: "") }
+    var port by remember { mutableStateOf((alt?.port ?: 5432).toString()) }
+    var db by remember { mutableStateOf(alt?.datenbank ?: "deathroute") }
+    var user by remember { mutableStateOf(alt?.benutzer ?: "vdtank") }
+    var passwort by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = zu,
         title = { Text("Einstellungen") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Installierte Version: ${Update.version(activity)}", color = GEDIMMT)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -294,6 +319,25 @@ private fun Einstellungen(zu: () -> Unit, gefunden: (Neu?) -> Unit) {
                         activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}")))
                     }) { Text("Installieren von Updates erlauben", color = ORANGE) }
                 }
+                HorizontalDivider()
+                Text("Datenbank (PostgreSQL im Heimnetz)", color = BLAU, fontWeight = FontWeight.Bold)
+                OutlinedTextField(host, { host = it }, label = { Text("Server-Adresse") }, singleLine = true)
+                OutlinedTextField(port, { port = it }, label = { Text("Port") }, singleLine = true)
+                OutlinedTextField(db, { db = it }, label = { Text("Datenbank") }, singleLine = true)
+                OutlinedTextField(user, { user = it }, label = { Text("Benutzer") }, singleLine = true)
+                OutlinedTextField(passwort, { passwort = it }, singleLine = true,
+                    label = { Text(if (alt == null) "Passwort" else "Passwort (leer = unverändert)") },
+                    visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                Button(onClick = {
+                    val pw = passwort.ifEmpty { Tresor.holen(activity)?.passwort ?: "" }
+                    if (host.isBlank() || pw.isEmpty()) stand = "Server-Adresse und Passwort fehlen."
+                    else {
+                        Tresor.speichern(activity, Zugang(host.trim(), port.trim().toIntOrNull() ?: 5432, db.trim(), user.trim(), pw))
+                        passwort = ""
+                        abgleichen()
+                    }
+                }) { Text("Speichern und abgleichen") }
+                if (abgleichStand.isNotEmpty()) Text(abgleichStand, color = ORANGE)
             }
         },
         confirmButton = { TextButton(onClick = zu) { Text("Fertig") } },
