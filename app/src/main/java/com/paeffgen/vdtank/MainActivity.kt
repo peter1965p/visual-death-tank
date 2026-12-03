@@ -2,6 +2,8 @@ package com.paeffgen.vdtank
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.provider.Settings
 import android.net.Uri
 import android.os.Bundle
@@ -96,8 +98,17 @@ private fun App(buch: Buch) {
     }
     var einstellungen by remember { mutableStateOf(false) }
     var abgleichStand by remember { mutableStateOf("") }
+    var nochmal by remember { mutableIntStateOf(0) }
+    val heimnetz = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { erlaubt ->
+        if (erlaubt) nochmal++ else abgleichStand = "Ohne „Geräte in der Nähe / lokales Netzwerk“ ist die Datenbank nicht erreichbar."
+    }
     fun abgleichen() {
         val z = Tresor.holen(activity) ?: return
+        val recht = "android.permission.ACCESS_LOCAL_NETWORK"
+        if (Build.VERSION.SDK_INT >= 37 && activity.checkSelfPermission(recht) != PackageManager.PERMISSION_GRANTED) {
+            heimnetz.launch(recht)
+            return
+        }
         val kopie = buch.stand()
         abgleichStand = "Abgleich läuft …"
         thread {
@@ -115,7 +126,7 @@ private fun App(buch: Buch) {
         }
     }
     // Beim Start still versuchen; unterwegs schlägt das einfach fehl und alles bleibt auf dem Handy
-    LaunchedEffect(Unit) { abgleichen() }
+    LaunchedEffect(nochmal) { abgleichen() }
     if (einstellungen) Einstellungen(zu = { einstellungen = false }, gefunden = { neu = it }, abgleichStand, ::abgleichen)
     fun leer(hinweis: String = "") = Entwurf("", LocalDate.now().format(TAG), "", "", "", "", "", "Super E5", hinweis)
 
