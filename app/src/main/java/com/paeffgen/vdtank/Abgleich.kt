@@ -16,6 +16,8 @@ object Abgleich {
         val p = Properties().apply {
             setProperty("user", z.benutzer); setProperty("password", z.passwort); setProperty("sslmode", ssl)
             setProperty("connectTimeout", "6"); setProperty("socketTimeout", "20")
+            // Verschlüsseln ohne Zertifikatsprüfung (wie "require"); die Standardfabrik des Treibers braucht Java-Teile, die Android fehlen
+            if (ssl == "require") setProperty("sslfactory", "org.postgresql.ssl.NonValidatingFactory")
         }
         DriverManager.getConnection("jdbc:postgresql://${z.host}:${z.port}/${z.datenbank}", p).use { c ->
             val fern = JSONObject()
@@ -40,6 +42,10 @@ object Abgleich {
             return fern
         }
     }
+
+    /** Fehlermeldung samt eigentlicher Ursache; enthält nie das Passwort. */
+    fun grund(e: Throwable): String = generateSequence(e) { it.cause }.take(4)
+        .map { "${it.javaClass.simpleName}: ${it.message?.lineSequence()?.first() ?: ""}" }.joinToString(" ← ")
 
     /** Kennungen, deren Stand in [a] neuer ist als in [b] (oder dort fehlt). */
     fun neuer(a: JSONObject, b: JSONObject): List<String> = a.keys().asSequence()

@@ -107,7 +107,10 @@ private fun App(buch: Buch) {
                     val n = buch.uebernehmen(it)
                     liste = buch.tankungen()
                     abgleichStand = "Abgeglichen · $n neu vom Server"
-                }.onFailure { abgleichStand = "Nicht abgeglichen: ${it.message?.lineSequence()?.first()}" }
+                }.onFailure {
+                    android.util.Log.w("vdtank", "Abgleich: ${Abgleich.grund(it)}")
+                    abgleichStand = "Nicht abgeglichen: ${Abgleich.grund(it)}"
+                }
             }
         }
     }
