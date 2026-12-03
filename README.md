@@ -11,3 +11,12 @@ Installieren: APK aus dem neuesten Release herunterladen und öffnen.
 Bauen: `./gradlew testDebugUnitTest assembleRelease` (Signierschlüssel: `VDTANK_KEYSTORE_*` in den Gradle-Properties).
 
 Offen: Abgleich mit Visual Death Route / PostgreSQL.
+
+## Haushaltsbuch (ab 0.7)
+
+- Reiter „Haushalt“: ganzen Einkaufsbon scannen (bis 6 Seiten), jede Position bekommt eine Kategorie, Korrekturen merkt sich die App
+- Monats- und Jahressumme, gegliedert nach wofür und wo; Tankungen zählen mit
+- Garantiefälle landen samt Bonfoto im Reiter „Garantie“
+- Belegfotos werden mit dem Abgleich auf die eigene PostgreSQL gesichert (einmal `server/haushalt.sql` einspielen)
+- Am Rechner: Visual Death Haushalt
+

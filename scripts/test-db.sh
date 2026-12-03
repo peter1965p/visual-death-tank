@@ -11,4 +11,5 @@ q -c "create database deathroute"
 q -d deathroute -c "create table eintraege (id text primary key, art text not null, daten jsonb not null, geaendert double precision not null, geloescht boolean not null default false);
   insert into eintraege values ('ziel-1','ziel','{\"name\":\"daheim\"}',1,false), ('tankung-beide','tankung','{\"ort\":\"neu vom Desktop\"}',9,false)"
 q -d deathroute -f server/handy-zugang.sql
+q -d deathroute -f server/haushalt.sql
 VDT_TESTPORT=$PORT GRADLE_USER_HOME="${GRADLE_USER_HOME:-$HOME/Dev/.gradle}" ./gradlew --no-daemon --max-workers=2 -q testDebugUnitTest --rerun-tasks

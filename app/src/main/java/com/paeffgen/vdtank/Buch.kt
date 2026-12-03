@@ -59,6 +59,33 @@ class Buch(context: Context) {
         return id
     }
 
+    fun einkaeufe(): List<Einkauf> = alle.keys().asSequence().mapNotNull { k ->
+        val e = alle.getJSONObject(k)
+        if (e.optString("art") != "einkauf" || e.optBoolean("geloescht")) return@mapNotNull null
+        val d = e.getJSONObject("daten")
+        val p = d.optJSONArray("positionen") ?: org.json.JSONArray()
+        Einkauf(k, d.getString("datum"), d.optString("laden"),
+            (0 until p.length()).map { p.getJSONObject(it).let { x -> Position(x.optString("name"), x.optDouble("preis", 0.0), x.optString("kat", "Sonstiges")) } },
+            d.optDouble("summe", 0.0), d.optString("notiz"))
+    }.sortedByDescending { it.datum }.toList()
+
+    fun setzen(e: Einkauf): String {
+        val id = e.id.ifEmpty { "einkauf-" + UUID.randomUUID().toString().replace("-", "") }
+        val p = org.json.JSONArray()
+        e.positionen.forEach { p.put(JSONObject().put("name", it.name).put("preis", it.preis).put("kat", it.kat)) }
+        val d = JSONObject().put("datum", e.datum).put("laden", e.laden).put("positionen", p).put("summe", e.summe).put("notiz", e.notiz)
+        alle.put(id, JSONObject().put("art", "einkauf").put("daten", d).put("geaendert", System.currentTimeMillis() / 1000.0).put("geloescht", false))
+        sichern()
+        return id
+    }
+
+    /** Was bisher je Artikelname zugeordnet wurde; der neueste Einkauf gewinnt. */
+    fun gelernt(): Map<String, String> = einkaeufe().asReversed().flatMap { it.positionen }.associate { Kategorien.schluessel(it.name) to it.kat }
+
+    /** Kennungen aller nicht gelöschten Einträge mit Belegfotos. */
+    fun mitFotos(): Set<String> = alle.keys().asSequence()
+        .filter { alle.getJSONObject(it).let { e -> !e.optBoolean("geloescht") && e.optString("art") in listOf("garantie", "einkauf") } }.toSet()
+
     fun loeschen(id: String) {
         alle.optJSONObject(id)?.put("geloescht", true)?.put("geaendert", System.currentTimeMillis() / 1000.0)
         sichern()

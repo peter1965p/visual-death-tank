@@ -11,4 +11,4 @@ grant select, insert, update on eintraege to vdtank;
 alter table eintraege enable row level security;
 drop policy if exists vdtank_nur_belege on eintraege;
 create policy vdtank_nur_belege on eintraege to vdtank
-    using (art in ('tankung', 'garantie')) with check (art in ('tankung', 'garantie'));
+    using (art in ('tankung', 'garantie', 'einkauf')) with check (art in ('tankung', 'garantie', 'einkauf'));

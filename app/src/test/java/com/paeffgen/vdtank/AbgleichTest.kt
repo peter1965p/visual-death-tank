@@ -20,6 +20,12 @@ class AbgleichTest {
         val nochmal = Abgleich.fern(JSONObject(), z, ssl = "disable")
         assertEquals("Handy", nochmal.getJSONObject("tankung-handy").getJSONObject("daten").getString("ort"))
         assertEquals("neu vom Desktop", nochmal.getJSONObject("tankung-beide").getJSONObject("daten").getString("ort"))
+        val ordner = java.nio.file.Files.createTempDirectory("fotos").toFile()
+        java.io.File(ordner, "einkauf-ab12_0.jpg").writeBytes(byteArrayOf(1, 2, 3))
+        assertEquals(1 to 0, Abgleich.fotos(ordner, setOf("einkauf-ab12"), z, ssl = "disable"))
+        java.io.File(ordner, "einkauf-ab12_0.jpg").delete()
+        assertEquals(0 to 1, Abgleich.fotos(ordner, setOf("einkauf-ab12"), z, ssl = "disable"))
+        assertArrayEquals(byteArrayOf(1, 2, 3), java.io.File(ordner, "einkauf-ab12_0.jpg").readBytes())
         Abgleich.fern(JSONObject().put("tankung-handy", e("tankung", 20.0, "Handy", weg = true)), z, ssl = "disable")
         assertTrue(Abgleich.fern(JSONObject(), z, ssl = "disable").getJSONObject("tankung-handy").getBoolean("geloescht"))
     }

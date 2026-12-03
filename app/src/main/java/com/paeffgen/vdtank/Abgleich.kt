@@ -8,10 +8,13 @@ data class Zugang(val host: String, val port: Int, val datenbank: String, val be
 
 /** Abgleich mit der PostgreSQL von Visual Death Route (Tabelle „eintraege"): je Eintrag gewinnt der neuere Stand. */
 object Abgleich {
-    private const val ARTEN = "('tankung', 'garantie')"
+    private const val ARTEN = "('tankung', 'garantie', 'einkauf')"
 
     /** Läuft im Hintergrund. Schreibt Neueres zum Server und gibt den Serverstand zurück. */
-    fun fern(lokal: JSONObject, z: Zugang, ssl: String = "require"): JSONObject {
+    fun fern(lokal: JSONObject, z: Zugang, ssl: String = "require"): JSONObject =
+        verbinden(z, ssl).use { c -> eintraege(c, lokal) }
+
+    private fun verbinden(z: Zugang, ssl: String): java.sql.Connection {
         Class.forName("org.postgresql.Driver")
         val p = Properties().apply {
             setProperty("user", z.benutzer); setProperty("password", z.passwort); setProperty("sslmode", ssl)
@@ -19,7 +22,10 @@ object Abgleich {
             // Verschlüsseln ohne Zertifikatsprüfung (wie "require"); die Standardfabrik des Treibers braucht Java-Teile, die Android fehlen
             if (ssl == "require") setProperty("sslfactory", "org.postgresql.ssl.NonValidatingFactory")
         }
-        DriverManager.getConnection("jdbc:postgresql://${z.host}:${z.port}/${z.datenbank}", p).use { c ->
+        return DriverManager.getConnection("jdbc:postgresql://${z.host}:${z.port}/${z.datenbank}", p)
+    }
+
+    private fun eintraege(c: java.sql.Connection, lokal: JSONObject): JSONObject {
             val fern = JSONObject()
             c.createStatement().use { s ->
                 s.executeQuery("select id, art, daten::text, geaendert, geloescht from eintraege where art in $ARTEN").use { r ->
@@ -40,8 +46,33 @@ object Abgleich {
                 }
             }
             return fern
-        }
     }
+
+    /**
+     * Belegfotos sichern: was nur auf dem Handy liegt, geht hoch; was dort fehlt (neues Handy), kommt zurück.
+     * Dateiname = <Eintrag>_<Seite>.jpg. Auf dem Server wird nie etwas gelöscht. Ergebnis: hochgeladen to geholt.
+     */
+    fun fotos(ordner: java.io.File, gueltig: Set<String>, z: Zugang, ssl: String = "require"): Pair<Int, Int> =
+        verbinden(z, ssl).use { c ->
+            val dort = mutableSetOf<String>()
+            c.createStatement().use { s -> s.executeQuery("select name from belegfotos").use { r -> while (r.next()) dort.add(r.getString(1)) } }
+            fun eintrag(name: String) = name.substringBeforeLast('_')
+            val hier = ordner.listFiles()?.map { it.name }?.filter { it.endsWith(".jpg") && eintrag(it) in gueltig } ?: emptyList()
+            var hoch = 0
+            var runter = 0
+            c.prepareStatement("insert into belegfotos (name, eintrag, bild) values (?, ?, ?) on conflict (name) do nothing").use { s ->
+                for (n in hier - dort) {
+                    s.setString(1, n); s.setString(2, eintrag(n)); s.setBytes(3, java.io.File(ordner, n).readBytes()); s.executeUpdate(); hoch++
+                }
+            }
+            c.prepareStatement("select bild from belegfotos where name = ?").use { s ->
+                for (n in dort.filter { eintrag(it) in gueltig && it !in hier && Regex("[a-z]+-[0-9a-f]+_\\d+\\.jpg").matches(it) }) {
+                    s.setString(1, n)
+                    s.executeQuery().use { r -> if (r.next()) { java.io.File(ordner, n).writeBytes(r.getBytes(1)); runter++ } }
+                }
+            }
+            hoch to runter
+        }
 
     /** Fehlermeldung samt eigentlicher Ursache; enthält nie das Passwort. */
     fun grund(e: Throwable): String = generateSequence(e) { it.cause }.take(4)

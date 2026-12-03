@@ -111,13 +111,24 @@ private fun App(buch: Buch) {
         }
         val kopie = buch.stand()
         abgleichStand = "Abgleich läuft …"
+        val ordner = java.io.File(activity.filesDir, "belege").apply { mkdirs() }
         thread {
             val erg = runCatching { Abgleich.fern(kopie, z) }
+            // Fotos erst nach den Einträgen: nach einem Handywechsel kennt das Buch sie erst dann
+            val gueltig = java.util.concurrent.FutureTask {
+                erg.getOrNull()?.let { buch.uebernehmen(it) to buch.mitFotos() }
+            }
+            activity.runOnUiThread(gueltig)
+            val uebernommen = gueltig.get()
+            val fotos = uebernommen?.let { (_, ids) -> runCatching { Abgleich.fotos(ordner, ids, z) } }
             activity.runOnUiThread {
                 erg.onSuccess {
-                    val n = buch.uebernehmen(it)
+                    val n = uebernommen!!.first
                     liste = buch.tankungen()
-                    abgleichStand = "Abgeglichen · $n neu vom Server"
+                    abgleichStand = "Abgeglichen · $n neu vom Server" + (fotos?.fold(
+                        { (hoch, runter) -> " · Fotos: $hoch gesichert, $runter geholt" },
+                        { f -> android.util.Log.w("vdtank", "Fotos: ${Abgleich.grund(f)}"); " · Fotos NICHT gesichert: ${Abgleich.grund(f)}" },
+                    ) ?: "")
                 }.onFailure {
                     android.util.Log.w("vdtank", "Abgleich: ${Abgleich.grund(it)}")
                     abgleichStand = "Nicht abgeglichen: ${Abgleich.grund(it)}"
@@ -179,10 +190,14 @@ private fun App(buch: Buch) {
             }) { Text(if (laedt) "Wird geladen …" else "NEU: Version ${n.version} · antippen zum Installieren", color = NEU, fontWeight = FontWeight.Bold) }
         }
         TabRow(selectedTabIndex = bereich, containerColor = GRUND) {
-            listOf("Tanken", "Garantie").forEachIndexed { i, n -> Tab(bereich == i, { bereich = i }, text = { Text(n, fontWeight = FontWeight.Bold) }) }
+            listOf("Tanken", "Haushalt", "Garantie").forEachIndexed { i, n -> Tab(bereich == i, { bereich = i }, text = { Text(n, fontWeight = FontWeight.Bold) }) }
         }
         Spacer(Modifier.height(10.dp))
         if (bereich == 1) {
+            HaushaltSeite(buch)
+            return@Column
+        }
+        if (bereich == 2) {
             GarantieSeite(buch)
             return@Column
         }
