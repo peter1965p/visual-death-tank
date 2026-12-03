@@ -99,7 +99,7 @@ private fun App(buch: Buch) {
                 val q = Leser.lesen(r.text)
                 entwurf = Entwurf("", (q.datum?.let(LocalDate::parse) ?: LocalDate.now()).format(TAG),
                     q.liter?.let(::menge) ?: "", q.preis?.let { String.format(DE, "%.3f", it) } ?: "", q.betrag?.let(::menge) ?: "",
-                    "", q.ort, q.sorte.ifEmpty { "Super E5" },
+                    "", Leser.bekannterOrt(q.ort, buch.tankungen().map { it.ort }.distinct()), q.sorte.ifEmpty { "Super E5" },
                     if (q.geprueft) "✓ Liter × Preis passt zum Betrag" + (if (q.datum == null) " · Datum bitte prüfen" else "")
                     else "Bitte prüfen: nicht alles sicher gelesen")
             }

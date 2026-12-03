@@ -11,6 +11,12 @@ class LeserTest {
         assertEquals("Super E5", q.sorte); assertEquals("ARAL Tankstelle", q.ort); assertTrue(q.geprueft)
     }
 
+    @Test fun korrigierterNameWirdWiedererkannt() {
+        val bekannt = listOf("Raiffeisen Energie Köln GmbH", "JET")
+        assertEquals(bekannt[0], Leser.bekannterOrt("Raiffeiso Fnergie Köln GabH", bekannt))
+        assertEquals("Shell Station", Leser.bekannterOrt("Shell Station", bekannt))
+    }
+
     @Test fun versionsvergleich() {
         assertTrue(Update.neuer("v0.10.0", "0.9.9")); assertFalse(Update.neuer("0.2.0", "0.2.0")); assertFalse(Update.neuer("0.1.9", "0.2.0"))
     }

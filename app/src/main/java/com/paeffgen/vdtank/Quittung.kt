@@ -31,6 +31,28 @@ object Leser {
     private fun istLiterpreis(w: Wert) = Regex("""^(€|eur)?\s?/\s?(l|ltr|liter)\b""").containsMatchIn(w.danach)
     private fun istLiter(w: Wert) = Regex("""^(l|ltr|liter|litres?)\b""").containsMatchIn(w.danach)
 
+    /** Liest die Texterkennung etwas Ähnliches wie einen gespeicherten Namen, gilt der gespeicherte. */
+    fun bekannterOrt(gelesen: String, bekannt: List<String>): String {
+        fun rein(s: String) = s.lowercase().filter(Char::isLetterOrDigit)
+        val g = rein(gelesen)
+        if (g.length < 3) return gelesen
+        return bekannt.filter { rein(it).isNotEmpty() }
+            .map { it to 1.0 - abstand(g, rein(it)).toDouble() / maxOf(g.length, rein(it).length) }
+            .filter { it.second >= 0.7 }.maxByOrNull { it.second }?.first ?: gelesen
+    }
+
+    /** Levenshtein: wie viele Zeichen muss man ändern, einfügen oder löschen? */
+    private fun abstand(a: String, b: String): Int {
+        var vor = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) {
+            val neu = IntArray(b.length + 1)
+            neu[0] = i
+            for (j in 1..b.length) neu[j] = minOf(neu[j - 1] + 1, vor[j] + 1, vor[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+            vor = neu
+        }
+        return vor[b.length]
+    }
+
     fun lesen(text: String): Quittung {
         val alle = werte(text)
         val preise = alle.filter { it.stellen == 3 && it.v in 0.8..3.5 }
