@@ -68,9 +68,7 @@ fun GarantieSeite(buch: Buch) {
             val erkenner = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
             erkenner.process(InputImage.fromFilePath(activity, bilder.first()))
                 .addOnSuccessListener { t ->
-                    val text = BonLeser.zeilen(t.textBlocks.flatMap { it.lines }.mapNotNull { z ->
-                        z.boundingBox?.let { r -> Stueck(z.text, r.top, r.bottom, r.left) }
-                    })
+                    val text = bonZeilen(t)
                     val q = Leser.lesen(text)
                     val gefunden = BonLeser.artikel(text).take(6)
                     bon = leer(bilder).copy(laden = Leser.bekannterOrt(q.ort, buch.garantien().map { it.laden }.distinct()),

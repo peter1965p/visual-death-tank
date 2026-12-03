@@ -38,4 +38,12 @@ class EinkaufTest {
     @Test fun summenJeKategorie() {
         assertEquals(listOf("a" to 0.3, "b" to 0.1), aufteilen(listOf("a" to 0.1, "b" to 0.1, "a" to 0.2), { it.first }, { it.second }))
     }
+
+    @Test fun mengeVorDemNamenUndSchraeglage() {
+        val p = Kategorien.positionen("27.11.2026 16:07\n2x 0,45 Mivolis Pflasterstrips 0,90 1\n4x 0,45 Mivolis Pflasterstrips 1,80 1\nSUMME EUR 2,70\nKARTENZAHLUNG EUR -2,70", "dm drogerie markt")
+        assertEquals(listOf(Position("Mivolis Pflasterstrips", 0.9, "Drogerie"), Position("Mivolis Pflasterstrips", 1.8, "Drogerie")), p)
+        // Preise rechts liegen eine halbe Zeile höher als die Namen links
+        val schief = listOf(Stueck("Brot", 100, 140, 0), Stueck("Milch", 150, 190, 0), Stueck("2,00", 55, 95, 1000), Stueck("1,00", 105, 145, 1000))
+        assertEquals("Brot 2,00\nMilch 1,00", BonLeser.zeilen(gerade(schief, -0.045)))
+    }
 }

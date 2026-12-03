@@ -61,9 +61,10 @@ object Kategorien {
             if (m == null) { vorher = if (mengenZeile.containsMatchIn(zeile)) vorher else zeile; continue }
             if (keinArtikel.containsMatchIn(zeile)) { vorher = ""; continue }
             val (davor, minus, euro, centteil, minusHinten) = m.destructured
-            var name = davor.replace(Regex("""\b\d{6,}\b|\b\d+\s?(x|stk\.?|st\.)(\s+(?=\d)|\s*$)|\d+[,.]\d{2}\s*(€|eur)?\s*$|\s[x*]\s*$""", RegexOption.IGNORE_CASE), " ")
+            val ohneMenge = davor.replace(Regex("""^\s*\d+\s?x\s*\d{1,4}[,.]\d{2}\s+(?=\p{L}{2})""", RegexOption.IGNORE_CASE), "")
+            var name = ohneMenge.replace(Regex("""\b\d{6,}\b|\b\d+\s?(x|stk\.?|st\.)(\s+(?=\d)|\s*$)|\d+[,.]\d{2}\s*(€|eur)?\s*$|\s[x*]\s*$""", RegexOption.IGNORE_CASE), " ")
                 .replace(Regex("""\s+"""), " ").trim(' ', '*', '-', ':', '.', ',')
-            if (mengenZeile.containsMatchIn(davor) || name.count(Char::isLetter) < 3) {
+            if (mengenZeile.containsMatchIn(ohneMenge) || name.count(Char::isLetter) < 3) {
                 // Mengenzeile unter dem Artikel: nur zählen, wenn der Name darüber noch keinen Preis hatte
                 name = vorher.takeIf { it.count(Char::isLetter) >= 3 && !keinArtikel.containsMatchIn(it) } ?: ""
             }

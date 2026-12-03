@@ -65,7 +65,8 @@ fun HaushaltSeite(buch: Buch) {
             if (i == bilder.size) {
                 erkenner.close()
                 val text = texte.joinToString("\n")
-                val laden = Leser.bekannterOrt(Leser.lesen(text).ort, buch.einkaeufe().map { it.laden }.distinct())
+                val ort = Leser.lesen(text).ort.let { if (it.contains("drogerie markt", true)) "dm drogerie markt" else it }
+                val laden = Leser.bekannterOrt(ort, buch.einkaeufe().map { it.laden }.distinct())
                 val pos = Kategorien.positionen(text, laden, buch.gelernt())
                 val datum = Leser.lesen(text).datum?.let(LocalDate::parse) ?: LocalDate.now()
                 zettel = Zettel("", datum.format(TAG), laden, pos.map { Zeile(it.name, zahl(it.preis), it.kat, Kategorien.garantiefall(it)) },
@@ -74,9 +75,7 @@ fun HaushaltSeite(buch: Buch) {
             }
             erkenner.process(InputImage.fromFilePath(activity, bilder[i]))
                 .addOnSuccessListener { t ->
-                    texte.add(BonLeser.zeilen(t.textBlocks.flatMap { it.lines }.mapNotNull { z ->
-                        z.boundingBox?.let { r -> Stueck(z.text, r.top, r.bottom, r.left) }
-                    }))
+                    texte.add(bonZeilen(t))
                     seite(i + 1)
                 }
                 .addOnFailureListener { melden("Seite ${i + 1} nicht gelesen: ${it.message}"); seite(i + 1) }

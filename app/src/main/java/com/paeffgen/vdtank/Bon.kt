@@ -5,6 +5,12 @@ data class Stueck(val text: String, val oben: Int, val unten: Int, val links: In
 
 data class Artikel(val name: String, val preis: Double)
 
+/** Schiebt jede Stelle um die Schräglage zurück; [neigung] ist die Steigung der Textzeilen (Höhe je Breite). */
+fun gerade(stuecke: List<Stueck>, neigung: Double) = stuecke.map {
+    val weg = (neigung * it.links).toInt()
+    it.copy(oben = it.oben - weg, unten = it.unten - weg)
+}
+
 object BonLeser {
     /** Die Texterkennung liefert Namen und Preise oft als getrennte Spalten; was auf gleicher Höhe steht, ist eine Zeile. */
     fun zeilen(stuecke: List<Stueck>): String {
