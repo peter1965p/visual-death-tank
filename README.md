@@ -1,0 +1,8 @@
+# Visual Death Tank
+
+Tankquittungen scannen statt tippen. Die Texterkennung läuft auf dem Handy, ohne Cloud und ohne API-Schlüssel.
+Summen je Monat und Jahr. Private APK (kein Play Store). Datenformat wie Visual Death Route.
+
+Bauen: `./gradlew testDebugUnitTest assembleRelease` (Signierschlüssel: `VDTANK_KEYSTORE_*` in den Gradle-Properties).
+
+Offen: Abgleich mit Visual Death Route / PostgreSQL, Update-Hinweis über GitHub-Releases.
