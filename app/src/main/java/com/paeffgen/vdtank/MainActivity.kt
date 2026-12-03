@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val buch = Buch(this)
+        Erinnerung.planen(this)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = ORANGE, onPrimary = GRUND, secondary = BLAU, background = GRUND,
                 surface = GRUND, surfaceContainerHigh = KARTE, outline = RAND)) {

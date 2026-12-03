@@ -1,6 +1,8 @@
 package com.paeffgen.vdtank
 
+import android.Manifest
 import android.app.Activity
+import android.os.Build
 import android.content.ClipData
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -41,7 +43,8 @@ import java.time.ZoneId
 
 /** Formular noch als Text. bilder = frisch gescannte Seiten, die erst beim Speichern übernommen werden. */
 private data class Bon(val id: String, val artikel: String, val laden: String, val datum: String, val preis: String,
-                       val monate: String, val notiz: String, val bilder: List<Uri> = emptyList(), val hinweis: String = "")
+                       val monate: String, val notiz: String, val bilder: List<Uri> = emptyList(), val hinweis: String = "",
+                       val vorschlaege: List<Artikel> = emptyList())
 
 private fun seiten(ordner: File, id: String) = ordner.listFiles { f -> f.name.startsWith("${id}_") }?.sortedBy { it.name } ?: emptyList()
 
@@ -56,17 +59,25 @@ fun GarantieSeite(buch: Buch) {
     fun melden(t: String) = Toast.makeText(activity, t, Toast.LENGTH_LONG).show()
     fun leer(bilder: List<Uri> = emptyList()) = Bon("", "", "", LocalDate.now().format(TAG), "", "24", "", bilder)
 
+    val erlauben = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(Unit) { if (Build.VERSION.SDK_INT >= 33) erlauben.launch(Manifest.permission.POST_NOTIFICATIONS) }
+
     val scanner = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
         val bilder = GmsDocumentScanningResult.fromActivityResultIntent(r.data)?.pages?.map { it.imageUri } ?: emptyList()
         if (r.resultCode == Activity.RESULT_OK && bilder.isNotEmpty()) {
             val erkenner = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
             erkenner.process(InputImage.fromFilePath(activity, bilder.first()))
                 .addOnSuccessListener { t ->
-                    val q = Leser.lesen(t.text)
+                    val text = BonLeser.zeilen(t.textBlocks.flatMap { it.lines }.mapNotNull { z ->
+                        z.boundingBox?.let { r -> Stueck(z.text, r.top, r.bottom, r.left) }
+                    })
+                    val q = Leser.lesen(text)
+                    val gefunden = BonLeser.artikel(text).take(6)
                     bon = leer(bilder).copy(laden = Leser.bekannterOrt(q.ort, buch.garantien().map { it.laden }.distinct()),
                         datum = (q.datum?.let(LocalDate::parse) ?: LocalDate.now()).format(TAG),
-                        preis = Leser.endbetrag(t.text)?.let(::menge) ?: "",
-                        hinweis = if (q.datum == null) "Kaufdatum nicht erkannt, bitte prüfen" else "Bitte Artikel eintragen und Daten prüfen")
+                        preis = (gefunden.firstOrNull()?.preis ?: Leser.endbetrag(text))?.let(::menge) ?: "",
+                        artikel = gefunden.firstOrNull()?.name ?: "", vorschlaege = gefunden,
+                        hinweis = if (q.datum == null) "Kaufdatum nicht erkannt, bitte prüfen" else if (gefunden.isEmpty()) "Artikel nicht erkannt, bitte eintragen" else "Artikel erkannt, bitte kurz prüfen")
                 }
                 .addOnFailureListener { bon = leer(bilder) }
                 .addOnCompleteListener { erkenner.close() }
@@ -102,7 +113,12 @@ fun GarantieSeite(buch: Buch) {
                 }
             }
         }
-        TextButton(onClick = { bon = leer() }) { Text("ohne Bon eintragen", color = BLAU) }
+        Row {
+            TextButton(onClick = { bon = leer() }) { Text("ohne Bon eintragen", color = BLAU) }
+            TextButton(onClick = {
+                if (!Erinnerung.melden(activity, 1, "DingDong", "So meldet sich eine ablaufende Garantie.")) melden("Bitte Benachrichtigungen für VD Tank erlauben.")
+            }) { Text("DingDong testen", color = ORANGE) }
+        }
     }
 
     bon?.let { b ->
@@ -118,6 +134,12 @@ fun GarantieSeite(buch: Buch) {
                     fun feld(name: String, wert: String, neu: (String) -> Bon) =
                         OutlinedTextField(wert, { bon = neu(it) }, label = { Text(name) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     feld("Artikel", b.artikel) { b.copy(artikel = it) }
+                    if (b.vorschlaege.size > 1) {
+                        Text("Anderer Artikel? Antippen:", color = GEDIMMT)
+                        b.vorschlaege.forEach { a ->
+                            SuggestionChip(onClick = { bon = b.copy(artikel = a.name, preis = menge(a.preis)) }, label = { Text("${a.name} · ${geld(a.preis)}") })
+                        }
+                    }
                     feld("Laden", b.laden) { b.copy(laden = it) }
                     feld("Gekauft am", b.datum) { b.copy(datum = it) }
                     feld("Preis (€)", b.preis) { b.copy(preis = it) }

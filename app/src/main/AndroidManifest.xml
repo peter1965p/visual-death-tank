@@ -4,6 +4,8 @@
     <!-- Nur für die Update-Suche bei GitHub; Quittungen werden nirgendwohin geschickt -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- DingDong, wenn eine Garantie abläuft -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"

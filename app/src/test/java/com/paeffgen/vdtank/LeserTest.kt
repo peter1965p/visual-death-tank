@@ -22,6 +22,19 @@ class LeserTest {
         assertEquals("2028-12-03", Garantie("", "TV", "", "2026-12-03", 499.0, 24, "").ende().toString())
     }
 
+    @Test fun artikelVomBon() {
+        val spalten = listOf(Stueck("MediaMarkt", 0, 20, 10), Stueck("499,00", 101, 121, 300), Stueck("Samsung TV 55 Zoll", 100, 120, 10),
+            Stueck("HDMI Kabel", 130, 150, 10), Stueck("12,99 A", 131, 151, 300), Stueck("SUMME EUR", 200, 220, 10), Stueck("511,99", 200, 220, 300))
+        val a = BonLeser.artikel(BonLeser.zeilen(spalten))
+        assertEquals(listOf(Artikel("Samsung TV 55 Zoll", 499.0), Artikel("HDMI Kabel", 12.99)), a)
+        val b = BonLeser.artikel("Bosch Akkuschrauber\n4059952123456 1 x 89,99 89,99 B\nBAR 100,00\nRückgeld 10,01\nWaschmaschine 1.299,00 €")
+        assertEquals(listOf(Artikel("Waschmaschine", 1299.0), Artikel("Bosch Akkuschrauber", 89.99)), b)
+    }
+
+    @Test fun wannEsKlingelt() {
+        assertNull(BonLeser.faellig(31)); assertEquals("bald", BonLeser.faellig(30)); assertEquals("ende", BonLeser.faellig(0)); assertNull(BonLeser.faellig(-8))
+    }
+
     @Test fun versionsvergleich() {
         assertTrue(Update.neuer("v0.10.0", "0.9.9")); assertFalse(Update.neuer("0.2.0", "0.2.0")); assertFalse(Update.neuer("0.1.9", "0.2.0"))
     }
