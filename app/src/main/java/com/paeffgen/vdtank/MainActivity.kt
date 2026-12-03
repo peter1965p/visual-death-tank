@@ -1,6 +1,8 @@
 package com.paeffgen.vdtank
 
 import android.app.Activity
+import android.content.Intent
+import android.provider.Settings
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
@@ -89,9 +91,10 @@ private fun App(buch: Buch) {
     var neu by remember { mutableStateOf<Neu?>(null) }
     var laedt by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        val version = activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: "0.0.0"
-        neu = withContext(Dispatchers.IO) { runCatching { Update.suchen(version) }.getOrNull() }
+        if (Update.automatisch(activity)) neu = withContext(Dispatchers.IO) { runCatching { Update.suchen(Update.version(activity)) }.getOrNull() }
     }
+    var einstellungen by remember { mutableStateOf(false) }
+    if (einstellungen) Einstellungen(zu = { einstellungen = false }, gefunden = { neu = it })
     fun leer(hinweis: String = "") = Entwurf("", LocalDate.now().format(TAG), "", "", "", "", "", "Super E5", hinweis)
 
     fun erkennen(bild: Uri) {
@@ -123,9 +126,11 @@ private fun App(buch: Buch) {
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp)) {
-        Row(Modifier.padding(vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Visual Death ", color = BLAU, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text("Tank", color = ORANGE, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { einstellungen = true }) { Text("⚙", color = BLAU, fontSize = 24.sp) }
         }
         neu?.let { n ->
             Spacer(Modifier.height(8.dp))
@@ -250,5 +255,47 @@ private fun Formular(e: Entwurf, aendern: (Entwurf) -> Unit, abbrechen: () -> Un
         },
         confirmButton = { Button(onClick = speichern) { Text("Speichern") } },
         dismissButton = { TextButton(onClick = abbrechen) { Text("Abbrechen") } },
+    )
+}
+
+@Composable
+private fun Einstellungen(zu: () -> Unit, gefunden: (Neu?) -> Unit) {
+    val activity = LocalContext.current as Activity
+    var auto by remember { mutableStateOf(Update.automatisch(activity)) }
+    var stand by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = zu,
+        title = { Text("Einstellungen") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Installierte Version: ${Update.version(activity)}", color = GEDIMMT)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Automatisch nach Updates suchen", fontWeight = FontWeight.Bold)
+                        Text("Beim Start und im Hintergrund, mit Meldung. Installiert wird erst, wenn du antippst.", color = GEDIMMT)
+                    }
+                    Switch(auto, { auto = it; Update.einstellungen(activity).edit().putBoolean("update_auto", it).apply() })
+                }
+                Button(onClick = {
+                    stand = "Suche …"
+                    thread {
+                        val erg = runCatching { Update.suchen(Update.version(activity)) }
+                        activity.runOnUiThread {
+                            erg.onSuccess { n ->
+                                gefunden(n)
+                                stand = if (n == null) "Du hast die neueste Version." else "Version ${n.version} ist da: Fenster schließen, NEU-Karte antippen."
+                            }.onFailure { stand = "Suche fehlgeschlagen: ${it.message}" }
+                        }
+                    }
+                }) { Text("Jetzt suchen") }
+                if (stand.isNotEmpty()) Text(stand, color = BLAU)
+                if (!activity.packageManager.canRequestPackageInstalls()) {
+                    TextButton(onClick = {
+                        activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}")))
+                    }) { Text("Installieren von Updates erlauben", color = ORANGE) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = zu) { Text("Fertig") } },
     )
 }

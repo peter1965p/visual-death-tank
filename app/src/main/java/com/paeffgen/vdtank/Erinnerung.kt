@@ -29,6 +29,15 @@ class Erinnerung(context: Context, params: WorkerParameters) : Worker(context, p
                 gemeldet.edit().putBoolean(merker, true).apply()
             }
         }
+        // Neue Version? Nur wenn in den Einstellungen eingeschaltet, je Version eine Meldung
+        if (Update.automatisch(applicationContext)) {
+            runCatching { Update.suchen(Update.version(applicationContext)) }.getOrNull()?.let { n ->
+                val merker = "update:${n.version}"
+                if (!gemeldet.getBoolean(merker, false) &&
+                    melden(applicationContext, merker.hashCode(), "VD Tank ${n.version} ist da", "Antippen, dann in der App auf die NEU-Karte.")
+                ) gemeldet.edit().putBoolean(merker, true).apply()
+            }
+        }
         return Result.success()
     }
 

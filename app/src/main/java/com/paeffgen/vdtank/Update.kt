@@ -17,6 +17,10 @@ data class Neu(val version: String, val apk: String, val groesse: Long)
 object Update {
     private const val REPO = "peter1965p/visual-death-tank"
 
+    fun einstellungen(context: Context) = context.getSharedPreferences("einstellungen", Context.MODE_PRIVATE)
+    fun automatisch(context: Context) = einstellungen(context).getBoolean("update_auto", true)
+    fun version(context: Context): String = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0.0.0"
+
     fun neuer(a: String, b: String): Boolean {
         fun teile(v: String) = v.removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }.let { it + List(3) { 0 } }.take(3)
         val (x, y) = teile(a) to teile(b)
