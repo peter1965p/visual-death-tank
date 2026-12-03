@@ -1,7 +1,8 @@
 # Visual Death Tank
 
 Tankquittungen scannen statt tippen. Die Texterkennung läuft auf dem Handy, ohne Cloud und ohne API-Schlüssel.
-Summen je Monat und Jahr. Private APK (kein Play Store). Datenformat wie Visual Death Route.
+Summen je Monat und Jahr.
+**Garantie:** Kassenbons scannen und als Bild aufheben, bevor sie verbleichen; Ablaufdatum, Suche, Teilen, Kalender-Erinnerung. Private APK (kein Play Store). Datenformat wie Visual Death Route.
 Beim Start sucht die App nach Updates in den GitHub-Releases (sonst keine Netzverbindungen).
 
 Installieren: APK aus dem neuesten Release herunterladen und öffnen.

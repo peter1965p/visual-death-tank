@@ -53,6 +53,12 @@ object Leser {
         return vor[b.length]
     }
 
+    /** Zu zahlender Betrag eines Kassenbons: neben „Summe" & Co., sonst der größte Betrag. */
+    fun endbetrag(text: String): Double? {
+        val geld = werte(text).filter { it.stellen == 2 }
+        return geld.firstOrNull { Regex("summe|total|zu zahlen|gesamt|betrag").containsMatchIn(it.davor) }?.v ?: geld.maxOfOrNull { it.v }
+    }
+
     fun lesen(text: String): Quittung {
         val alle = werte(text)
         val preise = alle.filter { it.stellen == 3 && it.v in 0.8..3.5 }

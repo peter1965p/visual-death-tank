@@ -46,18 +46,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private val NEU = Color(0xFF39FF14)
-private val ORANGE = Color(0xFFF5A623)
-private val BLAU = Color(0xFF5AA0E6)
+internal val ORANGE = Color(0xFFF5A623)
+internal val BLAU = Color(0xFF5AA0E6)
 private val GRUND = Color(0xFF1A1C22)
-private val KARTE = Color(0xFF252833)
-private val RAND = Color(0xFF383B47)
-private val GEDIMMT = Color(0xFF9A9EAB)
+internal val KARTE = Color(0xFF252833)
+internal val RAND = Color(0xFF383B47)
+internal val GEDIMMT = Color(0xFF9A9EAB)
 private val DE = Locale.GERMANY
-private val TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+internal val TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
-private fun geld(v: Double) = String.format(DE, "%,.2f €", v)
-private fun menge(v: Double) = String.format(DE, "%.2f", v)
-private fun kommazahl(s: String) = s.trim().replace(',', '.').toDoubleOrNull()
+internal fun geld(v: Double) = String.format(DE, "%,.2f €", v)
+internal fun menge(v: Double) = String.format(DE, "%.2f", v)
+internal fun kommazahl(s: String) = s.trim().replace(',', '.').toDoubleOrNull()
 
 /** Eintrag im Formular, noch als Text. */
 private data class Entwurf(val id: String, val datum: String, val liter: String, val preis: String, val betrag: String,
@@ -83,6 +83,7 @@ private fun App(buch: Buch) {
     var liste by remember { mutableStateOf(buch.tankungen()) }
     var entwurf by remember { mutableStateOf<Entwurf?>(null) }
     var reiter by rememberSaveable { mutableIntStateOf(0) }
+    var bereich by rememberSaveable { mutableIntStateOf(0) }
     fun melden(t: String) = Toast.makeText(activity, t, Toast.LENGTH_LONG).show()
     var neu by remember { mutableStateOf<Neu?>(null) }
     var laedt by remember { mutableStateOf(false) }
@@ -125,14 +126,6 @@ private fun App(buch: Buch) {
             Text("Visual Death ", color = BLAU, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text("Tank", color = ORANGE, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
-        val heute = LocalDate.now()
-        val monat = summe(liste.filter { it.datum.startsWith("%04d-%02d".format(heute.year, heute.monthValue)) })
-        val jahr = summe(liste.filter { it.datum.startsWith("${heute.year}-") })
-        Karte(ORANGE) {
-            Text("${heute.month.getDisplayName(TextStyle.FULL, DE)}: ${geld(monat.betrag)}", color = ORANGE, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text("${heute.year}: ${geld(jahr.betrag)}", color = ORANGE, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text("${jahr.anzahl}× getankt · ${menge(jahr.liter)} l in diesem Jahr", color = GEDIMMT)
-        }
         neu?.let { n ->
             Spacer(Modifier.height(8.dp))
             Karte(NEU, Modifier.clickable(enabled = !laedt) {
@@ -145,6 +138,22 @@ private fun App(buch: Buch) {
                     }
                 }
             }) { Text(if (laedt) "Wird geladen …" else "NEU: Version ${n.version} · antippen zum Installieren", color = NEU, fontWeight = FontWeight.Bold) }
+        }
+        TabRow(selectedTabIndex = bereich, containerColor = GRUND) {
+            listOf("Tanken", "Garantie").forEachIndexed { i, n -> Tab(bereich == i, { bereich = i }, text = { Text(n, fontWeight = FontWeight.Bold) }) }
+        }
+        Spacer(Modifier.height(10.dp))
+        if (bereich == 1) {
+            GarantieSeite(buch)
+            return@Column
+        }
+        val heute = LocalDate.now()
+        val monat = summe(liste.filter { it.datum.startsWith("%04d-%02d".format(heute.year, heute.monthValue)) })
+        val jahr = summe(liste.filter { it.datum.startsWith("${heute.year}-") })
+        Karte(ORANGE) {
+            Text("${heute.month.getDisplayName(TextStyle.FULL, DE)}: ${geld(monat.betrag)}", color = ORANGE, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text("${heute.year}: ${geld(jahr.betrag)}", color = ORANGE, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text("${jahr.anzahl}× getankt · ${menge(jahr.liter)} l in diesem Jahr", color = GEDIMMT)
         }
         Spacer(Modifier.height(10.dp))
         Button(onClick = ::scannen, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(12.dp)) {
@@ -201,7 +210,7 @@ private fun App(buch: Buch) {
 }
 
 @Composable
-private fun Karte(rand: Color, modifier: Modifier = Modifier, inhalt: @Composable ColumnScope.() -> Unit) {
+internal fun Karte(rand: Color, modifier: Modifier = Modifier, inhalt: @Composable ColumnScope.() -> Unit) {
     Surface(color = KARTE, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, rand), modifier = Modifier.fillMaxWidth()) {
         Column(modifier.fillMaxWidth().padding(14.dp), content = inhalt)
     }

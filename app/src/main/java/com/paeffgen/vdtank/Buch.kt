@@ -11,6 +11,12 @@ data class Tankung(
     val betrag: Double, val ort: String, val sorte: String,
 )
 
+data class Garantie(
+    val id: String, val artikel: String, val laden: String, val datum: String, val preis: Double, val monate: Int, val notiz: String,
+) {
+    fun ende(): java.time.LocalDate = java.time.LocalDate.parse(datum).plusMonths(monate.toLong())
+}
+
 data class Summe(val anzahl: Int, val liter: Double, val betrag: Double)
 
 fun summe(l: List<Tankung>) = Summe(l.size, l.sumOf { it.liter }, l.sumOf { (it.betrag * 100).roundToLong() } / 100.0)
@@ -33,6 +39,22 @@ class Buch(context: Context) {
         val d = JSONObject().put("datum", t.datum).put("liter", t.liter).put("km", t.km).put("preis", t.preis)
             .put("betrag", t.betrag).put("ort", t.ort).put("sorte", t.sorte)
         alle.put(id, JSONObject().put("art", "tankung").put("daten", d).put("geaendert", System.currentTimeMillis() / 1000.0).put("geloescht", false))
+        sichern()
+        return id
+    }
+
+    fun garantien(): List<Garantie> = alle.keys().asSequence().mapNotNull { k ->
+        val e = alle.getJSONObject(k)
+        if (e.optString("art") != "garantie" || e.optBoolean("geloescht")) return@mapNotNull null
+        val d = e.getJSONObject("daten")
+        Garantie(k, d.optString("artikel"), d.optString("laden"), d.getString("datum"), d.optDouble("preis", 0.0), d.optInt("monate", 24), d.optString("notiz"))
+    }.toList()
+
+    fun setzen(g: Garantie): String {
+        val id = g.id.ifEmpty { "garantie-" + UUID.randomUUID().toString().replace("-", "") }
+        val d = JSONObject().put("artikel", g.artikel).put("laden", g.laden).put("datum", g.datum).put("preis", g.preis)
+            .put("monate", g.monate).put("notiz", g.notiz)
+        alle.put(id, JSONObject().put("art", "garantie").put("daten", d).put("geaendert", System.currentTimeMillis() / 1000.0).put("geloescht", false))
         sichern()
         return id
     }

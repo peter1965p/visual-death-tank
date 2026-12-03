@@ -17,6 +17,11 @@ class LeserTest {
         assertEquals("Shell Station", Leser.bekannterOrt("Shell Station", bekannt))
     }
 
+    @Test fun kassenbonUndGarantieende() {
+        assertEquals(499.0, Leser.endbetrag("MediaMarkt\nTV 499,00\nGegeben 500,00\nSUMME EUR 499,00")!!, 1e-9)
+        assertEquals("2028-12-03", Garantie("", "TV", "", "2026-12-03", 499.0, 24, "").ende().toString())
+    }
+
     @Test fun versionsvergleich() {
         assertTrue(Update.neuer("v0.10.0", "0.9.9")); assertFalse(Update.neuer("0.2.0", "0.2.0")); assertFalse(Update.neuer("0.1.9", "0.2.0"))
     }
