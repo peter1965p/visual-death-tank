@@ -5,10 +5,14 @@ import org.junit.Test
 
 class LeserTest {
     @Test fun deutscheQuittung() {
-        val q = Leser.lesen("ARAL Tankstelle\nWittlich\n*000123 Säule 3\nSuper E5      45,23 l\n1,759 EUR/l     79,56 EUR A\nSumme EUR      79,56\nMwSt 19,00%  12,70  66,86\n03.12.2026 11:42")
+        val q = Leser.lesen("ARAL Tankstelle\nMusterstadt\n*000123 Säule 3\nSuper E5      45,23 l\n1,759 EUR/l     79,56 EUR A\nSumme EUR      79,56\nMwSt 19,00%  12,70  66,86\n03.12.2026 11:42")
         assertEquals("2026-12-03", q.datum)
         assertEquals(45.23, q.liter!!, 1e-9); assertEquals(1.759, q.preis!!, 1e-9); assertEquals(79.56, q.betrag!!, 1e-9)
         assertEquals("Super E5", q.sorte); assertEquals("ARAL Tankstelle", q.ort); assertTrue(q.geprueft)
+    }
+
+    @Test fun versionsvergleich() {
+        assertTrue(Update.neuer("v0.10.0", "0.9.9")); assertFalse(Update.neuer("0.2.0", "0.2.0")); assertFalse(Update.neuer("0.1.9", "0.2.0"))
     }
 
     @Test fun luxemburgMitEinkauf() {

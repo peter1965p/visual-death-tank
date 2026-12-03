@@ -41,7 +41,11 @@ import java.time.Month
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.concurrent.thread
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
+private val NEU = Color(0xFF39FF14)
 private val ORANGE = Color(0xFFF5A623)
 private val BLAU = Color(0xFF5AA0E6)
 private val GRUND = Color(0xFF1A1C22)
@@ -80,6 +84,12 @@ private fun App(buch: Buch) {
     var entwurf by remember { mutableStateOf<Entwurf?>(null) }
     var reiter by rememberSaveable { mutableIntStateOf(0) }
     fun melden(t: String) = Toast.makeText(activity, t, Toast.LENGTH_LONG).show()
+    var neu by remember { mutableStateOf<Neu?>(null) }
+    var laedt by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val version = activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: "0.0.0"
+        neu = withContext(Dispatchers.IO) { runCatching { Update.suchen(version) }.getOrNull() }
+    }
     fun leer(hinweis: String = "") = Entwurf("", LocalDate.now().format(TAG), "", "", "", "", "", "Super E5", hinweis)
 
     fun erkennen(bild: Uri) {
@@ -122,6 +132,19 @@ private fun App(buch: Buch) {
             Text("${heute.month.getDisplayName(TextStyle.FULL, DE)}: ${geld(monat.betrag)}", color = ORANGE, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Text("${heute.year}: ${geld(jahr.betrag)}", color = ORANGE, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Text("${jahr.anzahl}× getankt · ${menge(jahr.liter)} l in diesem Jahr", color = GEDIMMT)
+        }
+        neu?.let { n ->
+            Spacer(Modifier.height(8.dp))
+            Karte(NEU, Modifier.clickable(enabled = !laedt) {
+                laedt = true
+                thread {
+                    val erg = runCatching { Update.laden(activity, n) }
+                    activity.runOnUiThread {
+                        laedt = false
+                        erg.onSuccess { Update.installieren(activity, it) }.onFailure { melden("Update nicht geladen: ${it.message}") }
+                    }
+                }
+            }) { Text(if (laedt) "Wird geladen …" else "NEU: Version ${n.version} · antippen zum Installieren", color = NEU, fontWeight = FontWeight.Bold) }
         }
         Spacer(Modifier.height(10.dp))
         Button(onClick = ::scannen, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(12.dp)) {
