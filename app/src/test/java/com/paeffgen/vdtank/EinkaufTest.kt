@@ -42,8 +42,25 @@ class EinkaufTest {
     @Test fun mengeVorDemNamenUndSchraeglage() {
         val p = Kategorien.positionen("27.11.2026 16:07\n2x 0,45 Mivolis Pflasterstrips 0,90 1\n4x 0,45 Mivolis Pflasterstrips 1,80 1\nSUMME EUR 2,70\nKARTENZAHLUNG EUR -2,70", "dm drogerie markt")
         assertEquals(listOf(Position("Mivolis Pflasterstrips", 0.9, "Drogerie"), Position("Mivolis Pflasterstrips", 1.8, "Drogerie")), p)
-        // Preise rechts liegen eine halbe Zeile höher als die Namen links
-        val schief = listOf(Stueck("Brot", 100, 140, 0), Stueck("Milch", 150, 190, 0), Stueck("2,00", 55, 95, 1000), Stueck("1,00", 105, 145, 1000))
-        assertEquals("Brot 2,00\nMilch 1,00", BonLeser.zeilen(gerade(schief, -0.045)))
+        // Gewellter Zettel: Namen fallen nach rechts ab, die Preise stehen fast waagerecht und höher
+        val schief = listOf(Stueck("Milch haltbar", 180, 520, 660, 578, 38), Stueck("Gemüse bunt", 180, 565, 735, 628, 38),
+            Stueck("10,56", 855, 589, 1000, 578, 36), Stueck("0,79", 869, 631, 999, 626, 33))
+        assertEquals("Milch haltbar 10,56\nGemüse bunt 0,79", BonLeser.zeilen(schief))
+    }
+
+    @Test fun apothekeNurBezahltes() {
+        val text = "Beispiel Apotheke\nBonbons Zitrone 60g*\n12345678 1 * 2,75\nEUR 2,75\nZwischensumme 2,75 EUR\nMedikament 10X3ml\n" +
+            "87654321 1 * 245,59\nZuzahlung EUR 10,00\nTeststreifen 50St\n11223344 4 * 24,93\nZuzahlung EUR 0,00\nSumme EUR 12,75"
+        val p = Kategorien.positionen(text, "Beispiel Apotheke")
+        assertEquals(listOf("Bonbons Zitrone 60g" to 2.75, "Zuzahlung Rezept" to 10.0), p.map { it.name to it.preis })
+        assertEquals(setOf("Gesundheit"), p.map { it.kat }.toSet())
+        assertEquals(12.75, Leser.endbetrag(text)!!, 0.001)
+    }
+
+    @Test fun garantieHinweisUndLaden() {
+        val text = "ALDI SÜD\n764217 >LED-Sortiment 1,99 B\nBetrag 1,99 EUR\nGarantie\n764217 >LED-Sortiment:\n3 Jahre Garantie"
+        assertEquals(36, Kategorien.garantieHinweise(text)[Kategorien.schluessel("LED-Sortiment")])
+        assertEquals("ALDI SÜD", Kategorien.laden(text))
+        assertEquals(listOf("LED-Sortiment"), Kategorien.positionen(text, "ALDI SÜD").map { it.name })
     }
 }

@@ -37,7 +37,7 @@ import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
 
-private data class Zeile(val name: String, val preis: String, val kat: String, val garantie: Boolean = false)
+private data class Zeile(val name: String, val preis: String, val kat: String, val garantie: Boolean = false, val monate: Int = 24)
 private data class Zettel(val id: String, val datum: String, val laden: String, val zeilen: List<Zeile>, val summe: String,
                           val notiz: String = "", val bilder: List<Uri> = emptyList())
 
@@ -65,11 +65,16 @@ fun HaushaltSeite(buch: Buch) {
             if (i == bilder.size) {
                 erkenner.close()
                 val text = texte.joinToString("\n")
-                val ort = Leser.lesen(text).ort.let { if (it.contains("drogerie markt", true)) "dm drogerie markt" else it }
-                val laden = Leser.bekannterOrt(ort, buch.einkaeufe().map { it.laden }.distinct())
+                val ort = Leser.lesen(text).ort
+                val laden = Kategorien.laden(text) ?: Leser.bekannterOrt(ort, buch.einkaeufe().map { it.laden }.distinct())
                 val pos = Kategorien.positionen(text, laden, buch.gelernt())
                 val datum = Leser.lesen(text).datum?.let(LocalDate::parse) ?: LocalDate.now()
-                zettel = Zettel("", datum.format(TAG), laden, pos.map { Zeile(it.name, zahl(it.preis), it.kat, Kategorien.garantiefall(it)) },
+                val hinweise = Kategorien.garantieHinweise(text)
+                zettel = Zettel("", datum.format(TAG), laden, pos.map {
+                    // beide Schreibweisen kommen aus der Texterkennung und weichen oft leicht ab
+                    val monate = hinweise[Leser.bekannterOrt(Kategorien.schluessel(it.name), hinweise.keys.toList())]
+                    Zeile(it.name, zahl(it.preis), it.kat, monate != null || Kategorien.garantiefall(it), monate ?: 24)
+                },
                     Leser.endbetrag(text)?.let(::zahl) ?: "", bilder = bilder)
                 return
             }
@@ -179,7 +184,7 @@ fun HaushaltSeite(buch: Buch) {
                 }.isSuccess
                 var ok = ablegen(id)
                 pos.filter { it.first.garantie }.forEach { (l, p) ->
-                    val g = buch.setzen(Garantie("", l.name.trim(), z.laden.trim(), datum.toString(), p!!, 24, "aus dem Einkaufsbon"))
+                    val g = buch.setzen(Garantie("", l.name.trim(), z.laden.trim(), datum.toString(), p!!, l.monate, "aus dem Einkaufsbon"))
                     ok = ablegen(g) && ok
                 }
                 if (!ok) melden("Achtung: das Bild wurde nicht gespeichert. Bon bitte noch einmal scannen!")
@@ -242,7 +247,7 @@ private fun ZettelFenster(z: Zettel, aendern: (Zettel) -> Unit, zu: () -> Unit, 
                             }
                             if (z.id.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(l.garantie, { neu(l.copy(garantie = it)) })
-                                Text("Garantiefall merken (24 Monate)", color = if (l.garantie) ORANGE else GEDIMMT)
+                                Text("Garantiefall merken (${l.monate} Monate)", color = if (l.garantie) ORANGE else GEDIMMT)
                             }
                         }
                     }

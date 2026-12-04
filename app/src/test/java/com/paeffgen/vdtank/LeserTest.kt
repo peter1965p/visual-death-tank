@@ -23,6 +23,7 @@ class LeserTest {
     }
 
     @Test fun artikelVomBon() {
+        fun Stueck(t: String, oben: Int, unten: Int, links: Int) = Stueck(t, links, (oben + unten) / 2, links + 150, (oben + unten) / 2, unten - oben)
         val spalten = listOf(Stueck("MediaMarkt", 0, 20, 10), Stueck("499,00", 101, 121, 300), Stueck("Samsung TV 55 Zoll", 100, 120, 10),
             Stueck("HDMI Kabel", 130, 150, 10), Stueck("12,99 A", 131, 151, 300), Stueck("SUMME EUR", 200, 220, 10), Stueck("511,99", 200, 220, 300))
         val a = BonLeser.artikel(BonLeser.zeilen(spalten))
