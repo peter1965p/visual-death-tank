@@ -1,5 +1,8 @@
 # Visual Death Tank
 
+<img src="docs/screenshots/tanken.png" width="320" alt="Visual Death Tank: Reiter Tanken">
+<img src="docs/screenshots/haushalt.png" width="320" alt="Visual Death Tank: Reiter Haushalt">
+
 Tankquittungen scannen statt tippen. Die Texterkennung läuft auf dem Handy, ohne Cloud und ohne API-Schlüssel.
 Summen je Monat und Jahr.
 **Garantie:** Kassenbons scannen und als Bild aufheben, bevor sie verbleichen; Artikel wird vom Bon gelesen, Ablaufdatum, Benachrichtigung 30 Tage vorher und am Ablauftag, Suche, Teilen, Kalender. Private APK (kein Play Store). Datenformat wie Visual Death Route.
