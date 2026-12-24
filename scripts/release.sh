@@ -12,3 +12,6 @@ mkdir -p releases; cp "$APK" "releases/VisualDeathTank-$V.apk"
 git add -A; git diff --cached --quiet || git commit -qm "Version $V: $TEXT"
 git push -q origin HEAD
 gh release create "v$V" "releases/VisualDeathTank-$V.apk" --title "Visual Death Tank $V" --notes "$TEXT"
+
+# Versionsliste auf vd-downloads aktualisieren (die Programme lesen sie statt der GitHub-API)
+sh "$HOME/Dev/visual-death/tools/versionen-veroeffentlichen.sh" || echo "Hinweis: Versionsliste nicht aktualisiert (sh ~/Dev/visual-death/tools/versionen-veroeffentlichen.sh nachholen)" >&2
